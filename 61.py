@@ -8,7 +8,10 @@ eps=1e-10
 def pm_algorithm(A, y0=None):
     A = np.asarray(A)
     n = A.shape[0]
-    y = np.ones(n) if y0 is None else np.asarray(y0)
+    if y0 is None:
+        y0 = np.ones(n)
+    else:
+        y0 = np.asarray(y0, dtype=float)
     x_prev = y / np.linalg.norm(y)
     lam_prev = None
     for k in range(1, max_iter + 1):
@@ -17,8 +20,12 @@ def pm_algorithm(A, y0=None):
         mask = np.abs(x_prev) > delta
         lam_i = y[mask] / x_prev[mask]
         lam = lam_i.mean()
-        if lam_prev is not None and abs(lam - lam_prev) < eps and np.all(np.abs(lam_i - lam) < 1e-6):
-            return lam, x, k
+        if lam_prev is not None:
+            cis = abs(lam - lam_prev) < eps
+            ea = np.all(np.abs(lam_i - lam) < 1e-6)
+
+            if cis and ea:
+                return lam, x, k
         lam_prev = lam
         x_prev = x
     return lam, x, max_iter
@@ -26,7 +33,10 @@ def pm_algorithm(A, y0=None):
 def sp_algorithm(A, y0=None):
     A = np.asarray(A)
     n = A.shape[0]
-    y0 = np.ones(n) if y0 is None else np.asarray(y0)
+    if y0 is None:
+        y0 = np.ones(n)
+    else:
+        y0 = np.asarray(y0)
     lam_prev = 0.0
     s0 = y0 @ y0
     x_prev = y0 / np.sqrt(s0)
