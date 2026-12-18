@@ -1,0 +1,44 @@
+def descent(r, Ar):
+    return (r @ r) / (r @ Ar)
+
+
+def min_residual(r, Ar):
+    return (Ar @ r) / (Ar @ Ar)
+
+
+def solve(A, b, step, eps=1e-10, max_iter=1_000_000):
+    x = np.zeros(len(b))
+    for k in range(max_iter + 1):
+        r = b - A @ x
+        if np.linalg.norm(r) <= eps:
+            return x, k
+        if k == max_iter:
+            break
+        Ar = A @ r
+        tau = step(r, Ar)
+        x += tau * r
+    raise RuntimeError(f"За {max_iter} итераций точность не достигнута")
+
+
+def compare(A, b, exact):
+    for name, step in [("Скорейший спуск", descent),
+                       ("Минимальные невязки", min_residual)]:
+        x, k = solve(A, b, step)
+        print(name)
+        print("x =", np.round(x, 8))
+        print("Итераций:", k)
+        print(f"Норма невязки: {np.linalg.norm(b - A @ x):.3e}")
+        print(f"Норма ошибки:  {np.linalg.norm(x - exact):.3e}\n")
+
+
+if name == "main":
+    n = 4  # Можно изменить порядок матрицы Гильберта.
+    print(f"а) Матрица Гильберта, n = {n}")
+    A, b = hilbert(n)
+    compare(A, b, np.ones(n))
+
+    print("б) Матрица 9 × 9")
+    A, b = matrix9()
+    # Точное решение для проверки, в итерациях не используется.
+    exact = np.array([11, 14, 11, 14, 18, 14, 11, 14, 11]) / 16
+    compare(A, b, exact)
