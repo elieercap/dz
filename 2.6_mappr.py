@@ -30,17 +30,25 @@ for number, (k, r, f, marker) in enumerate(variants, 1):
     bb = np.zeros(n)
     for ci in range(num_cells):
         dofs = V.dofmap.cell_dofs(ci)
-        points = xy[dofs]
-        edges = points[1:] - points[0]
-        area = abs(np.linalg.det(edges)) / 2
+        x1, y1 = xy[dofs[0]]
+        x2, y2 = xy[dofs[1]]
+        x3, y3 = xy[dofs[2]]
 
- # Столбцы обратной матрицы — коэффициенты функций a + b*x + c*y.
-        B = np.column_stack((np.ones(3), points))
-        gradients = np.linalg.inv(B)[1:, :].T
-        K = k * area * (gradients @ gradients.T)
-        M = r * area / 12 * (np.ones((3, 3)) + np.eye(3))
-        AA[np.ix_(dofs, dofs)] += K + M
-        bb[dofs] += f * area / 3
+        S = abs((x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1)) / 2
+        # Разности координат для вычисления градиентов базисных функций.
+        b = [y2 - y3, y3 - y1, y1 - y2]
+        c = [x3 - x2, x1 - x3, x2 - x1]
+
+        for i in range(3):
+            for j in range(3):
+                K = k * (b[i] * b[j] + c[i] * c[j]) / (4 * S)
+                if i == j:
+                    M = r * S / 6
+                else:
+                    M = r * S / 12
+                AA[dofs[i], dofs[j]] += K + M
+
+            bb[dofs[i]] += f * S / 3
 
     # Оба варианта имеют однородное условие Дирихле на выбранной границе.
     for i in np.flatnonzero(marker(xy.T)):
@@ -58,10 +66,10 @@ for number, (k, r, f, marker) in enumerate(variants, 1):
     fixed = fem.locate_dofs_geometrical(V, marker)
     bcs = [fem.dirichletbc(np.float64(0.0), fixed, V)]
     A = fem.assemble_matrix(a, bcs=bcs)
-    b = fem.assemble_vector(L)
-    fem.apply_lifting(b.array, [a], [bcs])
-    fem.set_bc(b.array, bcs)
-    u_fem = np.linalg.solve(A.to_dense(), b.array)
+    b_fem = fem.assemble_vector(L)
+    fem.apply_lifting(b_fem.array, [a], [bcs])
+    fem.set_bc(b_fem.array, bcs)
+    u_fem = np.linalg.solve(A.to_dense(), b_fem.array)
 
     print(f"\nВариант {number}, k = {k}, r = {r}, f = {f}")
     print("Столбцы x и строки y:", np.linspace(0, 1, N + 1))
