@@ -202,6 +202,12 @@ grid.plot(cpos="xy", scalars="u", show_edges=True, show_axes=False)
 
 ![Размеченные треугольники внутри круга](smile.png)
 
+### Дополнительный вариант на FEniCSx
+
+В билете указан mshr, поэтому выше приведено решение на этой библиотеке. В [smile_fenicsx.py](smile_fenicsx.py) ту же геометрию строит Gmsh. Операция `fragment` совмещает границы подобластей с рёбрами сетки. DOLFINx получает метки 1–4 через `cell_tags`. Для сравнения с первым рисунком PyVista показывает их как 0–3. [Инструкция по запуску](#запуск).
+
+![Сетка FEniCSx с двумя эллипсами и полумесяцем](smile_fenicsx.png)
+
 ## Билет 8
 
 ### 1. Элементы Лагранжа первого и второго порядка
@@ -396,7 +402,7 @@ python average.py
 python derivatives.py
 ```
 
-Для билета 7 нужен отдельный классический DOLFIN. Проверенная конфигурация для Linux x86-64 приведена ниже.
+Для варианта билета 7 с mshr нужен отдельный классический DOLFIN. Проверенная конфигурация для Linux x86-64 приведена ниже.
 
 ```bash
 conda create -n tickets7 -c conda-forge python=3.10 fenics-dolfin=2019.1.0 mshr=2019.1.0=py310had40d5f_10 "numpy<2" matplotlib-base=3.8 libboost=1.84 petsc=3.20
@@ -406,3 +412,13 @@ python smile.py
 ```
 
 Скрипт сохраняет `smile.png` и показывает сетку. Для запуска без графического окна используйте `MPLBACKEND=Agg python smile.py`.
+
+Для дополнительного варианта билета 7 активируйте то же окружение DOLFINx, что и для расчётных задач.
+
+```bash
+conda activate tickets
+python -m pip install gmsh pyvista
+python smile_fenicsx.py
+```
+
+PyVista показывает сетку и сохраняет `smile_fenicsx.png`. Для запуска без окна выполните `PYVISTA_OFF_SCREEN=true python smile_fenicsx.py`.
