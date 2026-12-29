@@ -293,7 +293,34 @@ with io.XDMFFile(comm, "square.xdmf", "r") as file:
     loaded = file.read_mesh(name=domain.name)
 ```
 
-Для внешней сетки Gmsh используют `gmsh.read_from_msh("mesh.msh", comm, rank=0, gdim=2)` после импорта `from dolfinx.io import gmsh`. У результата поля `mesh`, `cell_tags`, `facet_tags` содержат сетку, метки ячеек и границ. После загрузки проверяют размерность, число элементов и соответствие физических меток условиям задачи.
+**Пример из [FEM-solutions.zip](../FEM-solutions.zip).** В файле `common.py` используется scikit-fem. Функция `triangle_mesh()` читает файл Gmsh 2.2 `mesh/mesh2x.msh` по секциям.
+
+1. Из `$Nodes` берём координаты $(x,y)$ и сопоставляем номерам узлов файла индексы массива от нуля.
+2. Из `$Elements` берём треугольники (тип 2) и рёбра (тип 1). Первая физическая метка указывает материал или группу рёбер.
+3. Строим сетку и присваиваем рёбрам метки по отсортированным парам вершин.
+
+```python
+# Фрагмент triangle_mesh() после чтения координат и связности
+mesh = MeshTri(points.T.copy(), np.array(cells).T.copy())
+facets = np.array([tagged_edges.get(tuple(edge), 0) for edge in mesh.facets.T])
+```
+
+В файле из архива 780 узлов и 1518 треугольников. После транспонирования столбец первого массива содержит две координаты узла, столбец второго — три индекса вершин. Функция возвращает сетку, метки материалов и метки рёбер. Для четырёхугольников `square_mesh()` читает `points` и `cells` из `mesh/square16.npz` через `np.load` и передаёт транспонированные массивы в `MeshQuad`. Функция `line_mesh()` берёт узлы с $y=0$, сортирует их по $x$ и строит `MeshLine`.
+
+**Тот же файл в FEniCSx.** Распакуйте архив и запускайте пример из каталога с `common.py`. Нужны DOLFINx 0.10 и пакет Python `gmsh`.
+
+```python
+from mpi4py import MPI
+from dolfinx.io import gmsh
+
+data = gmsh.read_from_msh("mesh/mesh2x.msh", MPI.COMM_SELF, rank=0, gdim=2)
+domain = data.mesh
+materials = data.cell_tags
+facets = data.facet_tags
+print(domain.topology.index_map(2).size_global)  # 1518
+```
+
+Здесь `rank=0` задаёт процесс чтения, `gdim=2` — размерность координат. Материалы имеют метки **24 и 25**. На внешней границе в архиве для **27 и 29** заданы условия Дирихле, для **26 и 28** — Робина. Метка **30** относится к 64 внутренним рёбрам. Для интегрирования по внешней границе используют `ds`, по внутренним рёбрам — `dS`.
 
 ### 3. Практика
 
